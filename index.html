@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小森的治愈小屋 | mystar4</title>
+    <!-- 外部资源 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lightgallery@2.7.2/dist/js/lightgallery.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/lightgallery@2.7.2/dist/css/lightgallery.min.css" rel="stylesheet">
+    
+    <!-- 自定义配置 -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        healing: {
+                            pink: '#f8c8dc',
+                            blue: '#b8e0d2',
+                            green: '#d5e8d4',
+                            yellow: '#ffe6cc',
+                            purple: '#e1d5e7',
+                            gray: '#f5f5f5',
+                            dark: '#555',
+                            light: '#f9f7f7',
+                            darkbg: '#2d3748',
+                            darktext: '#e2e8f0'
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 3s ease-in-out infinite',
+                        'fade-in': 'fadeIn 0.8s ease forwards',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-8px)' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .text-shadow-soft { text-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+            .card-hover { transition: all 0.3s ease; }
+            .card-hover:hover { transform: translateY(-4px) scale(1.02); }
+            .progress { height: 8px; border-radius: 10px; background: #f0f0f0; overflow: hidden; }
+            .progress-value { height: 100%; border-radius: 10px; transition: width 1.2s ease; }
+            .dark .progress { background: #4a5568; }
+            .click-effect { position: fixed; pointer-events: none; z-index: 9999; }
+            .loading-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #f9f7f7; z-index: 99999; display: flex; justify-content: center; align-items: center; flex-direction: column; }
+            .dark .loading-screen { background: #2d3748; }
+            .back-to-top { position: fixed; bottom: 30px; right: 30px; opacity: 0; visibility: hidden; transition: all 0.3s ease; z-index: 999; }
+            .back-to-top.show { opacity: 1; visibility: visible; }
+            .music-player { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 998; background: white; border-radius: 50px; padding: 8px 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+            .dark .music-player { background: #4a5568; }
+            .noise-player { position: fixed; top: 20px; right: 20px; z-index: 998; background: white; border-radius: 50px; padding: 8px 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+            .dark .noise-player { background: #4a5568; }
+        }
+    </style>
+</head>
+
+<body class="bg-healing-light text-healing-dark min-h-screen transition-colors duration-300">
+    <!-- 加载动画 -->
+    <div id="loading-screen" class="loading-screen">
+        <div class="w-16 h-16 border-4 border-healing-pink/30 border-t-healing-pink rounded-full animate-spin mb-4"></div>
+        <p class="text-healing-dark dark:text-healing-darktext">正在加载温柔的时光...</p>
+    </div>
+
+    <!-- 粒子背景 -->
+    <div id="particles" class="fixed inset-0 opacity-20 z-0"></div>
+
+    <!-- 回到顶部按钮 -->
+    <button id="back-to-top" class="back-to-top bg-healing-pink/80 hover:bg-healing-pink text-white w-10 h-10 rounded-full flex items-center justify-center shadow-lg">
+        <i class="fa fa-arrow-up"></i>
+    </button>
+
+    <!-- 白噪音播放器 -->
+    <div class="noise-player dark:text-white">
+        <span class="mr-2 text-sm">白噪音：</span>
+        <button id="rain-noise" class="px-2 py-1 rounded-full bg-healing-blue/20 hover:bg-healing-blue/30 text-sm">
+            <i class="fa fa-cloud-rain"></i> 雨声
+        </button>
+        <button id="forest-noise" class="px-2 py-1 rounded-full bg-healing-green/20 hover:bg-healing-green/30 text-sm ml-1">
+            <i class="fa fa-tree"></i> 森林
+        </button>
+        <button id="cafe-noise" class="px-2 py-1 rounded-full bg-healing-yellow/20 hover:bg-healing-yellow/30 text-sm ml-1">
+            <i class="fa fa-coffee"></i> 咖啡馆
+        </button>
+        <button id="stop-noise" class="px-2 py-1 rounded-full bg-gray-200 hover:bg-gray-300 text-sm ml-1 dark:bg-gray-700 dark:hover:bg-gray-600">
+            <i class="fa fa-stop"></i> 停止
+        </button>
+    </div>
+
+    <!-- 主容器 -->
+    <div class="relative z-10 max-w-4xl mx-auto px-4 py-16">
+        <!-- 顶部导航 -->
+        <nav class="fixed top-0 left-0 right-0 bg-white/90 dark:bg-healing-darkbg/90 backdrop-blur-md z-50 shadow-sm transition-all duration-300" id="navbar">
+            <div class="max-w-4xl mx-auto px-4">
+                <div class="flex justify-between items-center py-3">
+                    <a href="#" class="font-bold text-healing-pink dark:text-healing-pink">小森的治愈小屋</a>
+                    <div class="flex items-center gap-4">
+                        <a href="#home" class="text-sm hover:text-healing-pink dark:hover:text-healing-pink">首页</a>
+                        <a href="#skills" class="text-sm hover:text-healing-pink dark:hover:text-healing-pink">技能</a>
+                        <a href="#works" class="text-sm hover:text-healing-pink dark:hover:text-healing-pink">作品</a>
+                        <a href="#timeline" class="text-sm hover:text-healing-pink dark:hover:text-healing-pink">时光轴</a>
+                        <a href="#message" class="text-sm hover:text-healing-pink dark:hover:text-healing-pink">留言</a>
+                        <!-- 夜间模式切换 -->
+                        <button id="theme-toggle" class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-700">
+                            <i class="fa fa-moon-o dark:hidden"></i>
+                            <i class="fa fa-sun-o hidden dark:inline"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- 头部信息 -->
+        <div id="home" class="text-center pt-20 mb-10">
+            <!-- 实时时钟和天气 -->
+            <div class="flex flex-wrap justify-center items-center gap-6 mb-6">
+                <div class="bg-white/70 dark:bg-healing-darkbg/70 backdrop-blur-sm rounded-xl px-4 py-2 shadow-sm">
+                    <p id="current-time" class="text-lg font-medium">00:00:00</p>
+                    <p id="current-date" class="text-xs text-gray-500 dark:text-gray-300">2024年1月1日 星期一</p>
+                </div>
+                <div class="bg-white/70 dark:bg-healing-darkbg/70 backdrop-blur-sm rounded-xl px-4 py-2 shadow-sm" id="weather-card">
+                    <p class="text-lg font-medium">加载中...</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-300">定位中...</p>
+                </div>
+            </div>
+
+            <!-- 每日一句 -->
+            <div class="bg-white/70 dark:bg-healing-darkbg/70 backdrop-blur-sm rounded-xl px-6 py-4 shadow-sm max-w-md mx-auto mb-8">
+                <p id="daily-quote" class="text-healing-pink dark:text-healing-pink italic">“正在加载今日温柔...”</p>
+            </div>
+
+            <!-- 头像 -->
+            <div class="w-32 h-32 rounded-full mx-auto overflow-hidden border-4 border-white dark:border-healing-darkbg shadow-md animate-float">
+                <img src="https://picsum.photos/id/1005/200/200" class="w-full h-full object-cover" alt="个人头像" onclick="this.classList.add('animate-bounce'); setTimeout(()=>{this.classList.remove('animate-bounce')}, 1000)">
+            </div>
+            <h1 class="text-3xl font-bold mt-4 text-shadow-soft dark:text-healing-darktext">小森的治愈小屋</h1>
+            <p class="text-gray-500 dark:text-gray-300 mt-2">热爱生活 · 喜欢创作 · 记录温柔 ✨</p>
+        </div>
+
+        <!-- 免费访客统计 -->
+        <div class="flex justify-center gap-6 mb-10 text-sm text-gray-500 dark:text-gray-300 bg-white/70 dark:bg-healing-darkbg/70 backdrop-blur-sm rounded-xl px-4 py-2 shadow-sm">
+            <div>👀 总访问 <span id="busuanzi_value_site_pv">0</span></div>
+            <div>🧑‍🤝‍🧑 访客数 <span id="busuanzi_value_site_uv">0</span></div>
+            <div id="runtime">⏱ 运行时间 0 天</div>
+        </div>
+
+        <!-- 社交链接 -->
+        <div class="flex justify-center flex-wrap gap-3 mb-16">
+            <a href="https://github.com/mystar4" target="_blank" class="flex items-center gap-2 px-4 py-2 bg-healing-pink/20 dark:bg-healing-pink/10 rounded-full card-hover dark:text-healing-darktext">
+                <i class="fa fa-github"></i> GitHub
+            </a>
+            <a href="https://space.bilibili.com/" target="_blank" class="flex items-center gap-2 px-4 py-2 bg-healing-blue/20 dark:bg-healing-blue/10 rounded-full card-hover dark:text-healing-darktext">
+                <i class="fa fa-play-circle"></i> B站
+            </a>
+            <a href="https://weibo.com/" target="_blank" class="flex items-center gap-2 px-4 py-2 bg-healing-green/20 dark:bg-healing-green/10 rounded-full card-hover dark:text-healing-darktext">
+                <i class="fa fa-weibo"></i> 微博
+            </a>
+            <a href="mailto:3119404371@qq.com" class="flex items-center gap-2 px-4 py-2 bg-healing-yellow/20 dark:bg-healing-yellow/10 rounded-full card-hover dark:text-healing-darktext">
+                <i class="fa fa-envelope"></i> 邮箱
+            </a>
+        </div>
+
+        <!-- 技能栏 -->
+        <h2 id="skills" class="text-xl font-bold text-center mb-6 dark:text-healing-darktext">
+            <span class="relative inline-block">
+                我的技能树
+                <span class="absolute -bottom-2 left-0 w-full h-1 bg-healing-pink/50 rounded-full"></span>
+            </span>
+        </h2>
+        <div class="grid gap-4 mb-16">
+            <div class="bg-white dark:bg-healing-darkbg p-4 rounded-xl shadow-sm" data-aos="fade-right">
+                <div class="flex justify-between text-sm mb-1 dark:text-healing-darktext"><span>插画设计</span><span>90%</span></div>
+                <div class="progress dark:bg-gray-700"><div class="progress-value bg-healing-pink" style="width:0%" data-width="90%"></div></div>
+            </div>
+            <div class="bg-white dark:bg-healing-darkbg p-4 rounded-xl shadow-sm" data-aos="fade-right" data-aos-delay="100">
+                <div class="flex justify-between text-sm mb-1 dark:text-healing-darktext"><span>网页开发</span><span>85%</span></div>
+                <div class="progress dark:bg-gray-700"><div class="progress-value bg-healing-blue" style="width:0%" data-width="85%"></div></div>
+            </div>
+            <div class="bg-white dark:bg-healing-darkbg p-4 rounded-xl shadow-sm" data-aos="fade-right" data-aos-delay="200">
+                <div class="flex justify-between text-sm mb-1 dark:text-healing-darktext"><span>UI设计</span><span>80%</span></div>
+                <div class="progress dark:bg-gray-700"><div class="progress-value bg-healing-green" style="width:0%" data-width="80%"></div></div>
+            </div>
+        </div>
+
+        <!-- 作品集（图片灯箱） -->
+        <h2 id="works" class="text-xl font-bold text-center mb-6 dark:text-healing-darktext">
+            <span class="relative inline-block">
+                治愈系作品集
+                <span class="absolute -bottom-2 left-0 w-full h-1 bg-healing-blue/50 rounded-full"></span>
+            </span>
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-16" id="lightgallery">
+            <div class="bg-white dark:bg-healing-darkbg rounded-xl shadow-sm overflow-hidden card-hover" data-aos="zoom-in" data-src="https://picsum.photos/id/106/800/600">
+                <img src="https://picsum.photos/id/106/400/200" class="w-full h-32 object-cover cursor-pointer" alt="治愈插画" onclick="lightGallery(this.parentNode, { dynamic: true, dynamicEl: [{src: this.src, subHtml: '<h4>春日治愈插画</h4><p>温暖风格创作</p>'}] })">
+                <div class="p-4">
+                    <h3 class="font-bold dark:text-healing-darktext">春日治愈插画</h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-300">温暖风格创作</p>
+                </div>
+            </div>
+            <div class="bg-white dark:bg-healing-darkbg rounded-xl shadow-sm overflow-hidden card-hover" data-aos="zoom-in" data-aos-delay="100" data-src="https://picsum.photos/id/119/800/600">
+                <img src="https://picsum.photos/id/119/400/200" class="w-full h-32 object-cover cursor-pointer" alt="网页设计" onclick="lightGallery(this.parentNode, { dynamic: true, dynamicEl: [{src: this.src, subHtml: '<h4>治愈系网页设计</h4><p>温柔治愈界面</p>'}] })">
+                <div class="p-4">
+                    <h3 class="font-bold dark:text-healing-darktext">治愈系网页设计</h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-300">温柔治愈界面</p>
+                </div>
+            </div>
+            <div class="bg-white dark:bg-healing-darkbg rounded-xl shadow-sm overflow-hidden card-hover" data-aos="zoom-in" data-aos-delay="200" data-src="https://picsum.photos/id/133/800/600">
+                <img src="https://picsum.photos/id/133/400/200" class="w-full h-32 object-cover cursor-pointer" alt="UI设计" onclick="lightGallery(this.parentNode, { dynamic: true, dynamicEl: [{src: this.src, subHtml: '<h4>冥想APP界面</h4><p>治愈系UI设计</p>'}] })">
+                <div class="p-4">
+                    <h3 class="font-bold dark:text-healing-darktext">冥想APP界面</h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-300">治愈系UI设计</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 时间轴 -->
+        <h2 id="timeline" class="text-xl font-bold text-center mb-6 dark:text-healing-darktext">
+            <span class="relative inline-block">
+                成长时间轴
+                <span class="absolute -bottom-2 left-0 w-full h-1 bg-healing-green/50 rounded-full"></span>
+            </span>
+        </h2>
+        <div class="border-l-2 border-healing-pink/30 dark:border-healing-pink/50 pl-5 ml-3 space-y-6 mb-16">
+            <div class="bg-white dark:bg-healing-darkbg p-4 rounded-xl shadow-sm" data-aos="fade-left">
+                <span class="bg-healing-pink/20 dark:bg-healing-pink/10 text-xs px-3 py-1 rounded-full dark:text-healing-darktext">2020</span>
+                <h3 class="font-bold mt-2 dark:text-healing-darktext">开始学习创作</h3>
+                <p class="text-xs text-gray-500 dark:text-gray-300 mt-1">接触数位板绘画，开启创作之路</p>
+            </div>
+            <div class="bg-white dark:bg-healing-darkbg p-4 rounded-xl shadow-sm" data-aos="fade-left" data-aos-delay="100">
+                <span class="bg-healing-blue/20 dark:bg-healing-blue/10 text-xs px-3 py-1 rounded-full dark:text-healing-darktext">2022</span>
+                <h3 class="font-bold mt-2 dark:text-healing-darktext">发布第一个作品</h3>
+                <p class="text-xs text-gray-500 dark:text-gray-300 mt-1">在社交平台分享第一个治愈系插画</p>
+            </div>
+            <div class="bg-white dark:bg-healing-darkbg p-4 rounded-xl shadow-sm" data-aos="fade-left" data-aos-delay="200">
+                <span class="bg-healing-green/20 dark:bg-healing-green/10 text-xs px-3 py-1 rounded-full dark:text-healing-darktext">2024</span>
+                <h3 class="font-bold mt-2 dark:text-healing-darktext">治愈小屋上线</h3>
+                <p class="text-xs text-gray-500 dark:text-gray-300 mt-1">个人主页部署完成，记录成长历程</p>
+            </div>
+        </div>
+
+        <!-- 评论系统 -->
+        <h2 id="message" class="text-xl font-bold text-center mb-6 dark:text-healing-darktext">
+            <span class="relative inline-block">
+                留言板
+                <span class="absolute -bottom-2 left-0 w-full h-1 bg-healing-purple/50 rounded-full"></span>
+            </span>
+        </h2>
+        <div id="gitalk-container" class="bg-white dark:bg-healing-darkbg p-4 rounded-xl shadow-sm mb-10 dark:text-healing-darktext"></div>
+
+        <!-- 分享按钮 -->
+        <div class="mt-10 mb-20">
+            <div class="addthis_inline_share_toolbox"></div>
+        </div>
+
+        <!-- 底部信息 -->
+        <footer class="text-center text-xs text-gray-400 dark:text-gray-400 mt-16 pt-6 border-t border-gray-200 dark:border-gray-700">
+            <p>Made with ❤️ by mystar4</p>
+            <p class="mt-1">© 2024 小森的治愈小屋 | 邮箱：3119404371@qq.com</p>
+        </footer>
+
+    </div>
+
+    <!-- 音乐播放器 -->
+    <div class="music-player dark:text-white">
+        <audio id="music-player" loop>
+            <source src="https://music.163.com/song/media/outer/url?id=186016.mp3" type="audio/mpeg">
+        </audio>
+        <audio id="rain-audio" loop>
+            <source src="https://freesound.org/data/previews/347/347347_4948021-lq.mp3" type="audio/mpeg">
+        </audio>
+        <audio id="forest-audio" loop>
+            <source src="https://freesound.org/data/previews/133/133115_2321131-lq.mp3" type="audio/mpeg">
+        </audio>
+        <audio id="cafe-audio" loop>
+            <source src="https://freesound.org/data/previews/214/214596_3010211-lq.mp3" type="audio/mpeg">
+        </audio>
+        
+        <span class="mr-2">🎵 背景音乐：</span>
+        <button id="play-music" class="px-2 py-1 rounded-full bg-healing-pink/20 hover:bg-healing-pink/30 text-sm">
+            <i class="fa fa-play"></i> 播放
+        </button>
+        <button id="pause-music" class="px-2 py-1 rounded-full bg-gray-200 hover:bg-gray-300 text-sm ml-1 dark:bg-gray-700 dark:hover:bg-gray-600">
+            <i class="fa fa-pause"></i> 暂停
+        </button>
+        <button id="mute-music" class="px-2 py-1 rounded-full bg-gray-200 hover:bg-gray-300 text-sm ml-1 dark:bg-gray-700 dark:hover:bg-gray-600">
+            <i class="fa fa-volume-up"></i> 音量
+        </button>
+    </div>
+
+    <!-- ====================== 所有功能的JS实现 ====================== -->
+
+    <!-- 1. 加载动画 -->
+    <script>
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.getElementById('loading-screen').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('loading-screen').style.display = 'none';
+                }, 500);
+            }, 1000);
+        });
+    </script>
+
+    <!-- 2. 访客统计 -->
+    <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+
+    <!-- 3. 网站运行时间 -->
+    <script>
+        function updateRuntime() {
+            const startDate = new Date("2024-01-01");
+            const now = new Date();
+            const days = Math.floor((now - startDate) / (1000 * 60 * 60 * 24));
+            document.getElementById("runtime").innerText = `⏱ 已运行 ${days} 天`;
+        }
+        updateRuntime();
+        setInterval(updateRuntime, 86400000);
+    </script>
+
+    <!-- 4. 粒子背景 -->
+    <script>
+        particlesJS("particles", {
+            particles: {
+                number: { value: 30 },
+                color: { value: ["#f8c8dc", "#b8e0d2", "#d5e8d4"] },
+                opacity: { value: 0.4 },
+                size: { value: 2 },
+                line_linked: { enable: true, color: "#f8c8dc", opacity: 0.1 },
+                move: { speed: 0.5 }
+            },
+            interactivity: {
+                onhover: { enable: true, mode: "grab" }
+            }
+        });
+    </script>
+
+    <!-- 5. 技能条动画 -->
+    <script>
+        setTimeout(() => {
+            document.querySelectorAll('.progress-value').forEach(bar => {
+                bar.style.width = bar.dataset.width;
+            });
+        }, 500);
+    </script>
+
+    <!-- 6. 分享按钮 -->
+    <script type="text/javascript" src="//s7.addthis.com/js/300/addthis_widget.js#pubid=ra-657d1c1a7a1a7a1a"></script>
+
+    <!-- 7. Gitalk评论系统 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/gitalk@1/dist/gitalk.css">
+    <script src="https://cdn.jsdelivr.net/npm/gitalk@1/dist/gitalk.min.js"></script>
+    <script>
+        const gitalk = new Gitalk({
+            clientID: '请替换为你的GitHub Client ID',
+            clientSecret: '请替换为你的GitHub Client Secret',
+            repo: 'mystar4.github.io',
+            owner: 'mystar4',
+            admin: ['mystar4'],
+            id: location.pathname,
+            distractionFreeMode: false,
+            language: 'zh-CN'
+        });
+        // 等待页面加载完成再渲染评论
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                gitalk.render('gitalk-container');
+            }, 1000);
+        });
+    </script>
+
+    <!-- 8. 实时时钟 -->
+    <script>
+        function updateClock() {
+            const now = new Date();
+            const timeStr = now.toTimeString().split(' ')[0];
+            const year = now.getFullYear();
+            const month = now.getMonth() + 1;
+            const day = now.getDate();
+            const week = ['日', '一', '二', '三', '四', '五', '六'][now.getDay()];
+            
+            document.getElementById('current-time').textContent = timeStr;
+            document.getElementById('current-date').textContent = `${year}年${month}月${day}日 星期${week}`;
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+    </script>
+
+    <!-- 9. 每日一句 -->
+    <script>
+        // 治愈系文案库
+        const quotes = [
+            "“慢慢来，一切都会好起来的。”",
+            "“温柔的晚风会吹散所有不愉快。”",
+            "“你不必光芒万丈，也不必成为别人，只需做自己。”",
+            "“生活中的小美好，值得我们慢慢收藏。”",
+            "“今天也要做一个温柔又有力量的人呀。”",
+            "“愿你被这个世界温柔以待。”",
+            "“把烦心事都丢掉，腾出地方装鲜花。”",
+            "“平凡的日子里，藏着最珍贵的温柔。”",
+            "“慢慢来，谁还没有一个努力的过程。”",
+            "“你笑起来的样子，真的很治愈。”"
+        ];
+
+        // 随机显示一句
+        function showDailyQuote() {
+            const randomIndex = Math.floor(Math.random() * quotes.length);
+            document.getElementById('daily-quote').textContent = quotes[randomIndex];
+        }
+        showDailyQuote();
+    </script>
+
+    <!-- 10. 天气组件 -->
+    <script>
+        // 使用免费天气API
+        function getWeather() {
+            // 简单模拟（实际可使用真实API）
+            const weathers = ['晴', '多云', '阴', '小雨', '微风'];
+            const randomWeather = weathers[Math.floor(Math.random() * weathers.length)];
+            const temp = Math.floor(Math.random() * 15) + 10;
+            
+            document.getElementById('weather-card').innerHTML = `
+                <p class="text-lg font-medium">${temp}°C ${randomWeather}</p>
+                <p class="text-xs text-gray-500 dark:text-gray-300">你的城市</p>
+            `;
+        }
+        getWeather();
+    </script>
+
+    <!-- 11. 回到顶部 -->
+    <script>
+        const backToTopBtn = document.getElementById('back-to-top');
+        
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 300) {
+                backToTopBtn.classList.add('show');
+            } else {
+                backToTopBtn.classList.remove('show');
+            }
+            
+            // 导航栏滚动效果
+            const navbar = document.getElementById('navbar');
+            if (window.scrollY > 100) {
+                navbar.classList.add('py-2', 'shadow-md');
+                navbar.classList.remove('py-3');
+            } else {
+                navbar.classList.add('py-3');
+                navbar.classList.remove('py-2', 'shadow-md');
+            }
+        });
+        
+        backToTopBtn.addEventListener('click', () => {
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        });
+    </script>
+
+    <!-- 12. 鼠标点击特效 -->
+    <script>
+        // 樱花/爱心点击特效
+        document.addEventListener('click', (e) => {
+            const effects = ['🌸', '❤️', '✨', '💫', '☁️'];
+            const effect = document.createElement('div');
+            effect.className = 'click-effect';
+            effect.textContent = effects[Math.floor(Math.random() * effects.length)];
+            
+            // 设置位置
+            effect.style.left = `${e.clientX}px`;
+            effect.style.top = `${e.clientY}px`;
+            
+            // 随机样式
+            effect.style.fontSize = `${Math.random() * 10 + 14}px`;
+            effect.style.opacity = '1';
+            effect.style.transition = 'all 1s ease-out';
+            
+            document.body.appendChild(effect);
+            
+            // 动画
+            setTimeout(() => {
+                effect.style.opacity = '0';
+                effect.style.transform = `translateY(-20px) rotate(${Math.random() * 360}deg)`;
+                
+                // 移除元素
+                setTimeout(() => {
+                    effect.remove();
+                }, 1000);
+            }, 10);
+        });
+    </script>
+
+    <!-- 13. 夜间模式 -->
+    <script>
+        const themeToggle = document.getElementById('theme-toggle');
+        const html = document.documentElement;
+        
+        // 从本地存储读取主题
+        if (localStorage.getItem('theme') === 'dark' || 
+            (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            html.classList.add('dark');
+        }
+        
+        // 切换主题
+        themeToggle.addEventListener('click', () => {
+            html.classList.toggle('dark');
+            
+            // 保存到本地存储
+            if (html.classList.contains('dark')) {
+                localStorage.setItem('theme', 'dark');
+            } else {
+                localStorage.setItem('theme', 'light');
+            }
+        });
+    </script>
+
+    <!-- 14. 音乐播放器 -->
+    <script>
+        const musicPlayer = document.getElementById('music-player');
+        const playBtn = document.getElementById('play-music');
+        const pauseBtn = document.getElementById('pause-music');
+        const muteBtn = document.getElementById('mute-music');
+        
+        // 播放/暂停
+        playBtn.addEventListener('click', () => {
+            musicPlayer.play();
+            playBtn.innerHTML = '<i class="fa fa-play"></i> 播放中';
+            playBtn.classList.add('bg-healing-pink/30');
+        });
+        
+        pauseBtn.addEventListener('click', () => {
+            musicPlayer.pause();
+            playBtn.innerHTML = '<i class="fa fa-play"></i> 播放';
+            playBtn.classList.remove('bg-healing-pink/30');
+        });
+        
+        // 静音切换
+        muteBtn.addEventListener('click', () => {
+            musicPlayer.muted = !musicPlayer.muted;
+            if (musicPlayer.muted) {
+                muteBtn.innerHTML = '<i class="fa fa-volume-off"></i> 静音';
+            } else {
+                muteBtn.innerHTML = '<i class="fa fa-volume-up"></i> 音量';
+            }
+        });
+        
+        // 白噪音
+        const rainAudio = document.getElementById('rain-audio');
+        const forestAudio = document.getElementById('forest-audio');
+        const cafeAudio = document.getElementById('cafe-audio');
+        const stopBtn = document.getElementById('stop-noise');
+        
+        document.getElementById('rain-noise').addEventListener('click', () => {
+            stopAllNoise();
+            rainAudio.play();
+        });
+        
+        document.getElementById('forest-noise').addEventListener('click', () => {
+            stopAllNoise();
+            forestAudio.play();
+        });
+        
+        document.getElementById('cafe-noise').addEventListener('click', () => {
+            stopAllNoise();
+            cafeAudio.play();
+        });
+        
+        stopBtn.addEventListener('click', stopAllNoise);
+        
+        function stopAllNoise() {
+            rainAudio.pause();
+            forestAudio.pause();
+            cafeAudio.pause();
+        }
+    </script>
+
+    <!-- 15. 滚动动画 AOS -->
+    <script>
+        window.addEventListener('load', () => {
+            AOS.init({
+                duration: 800,
+                easing: 'ease-out',
+                once: true
+            });
+        });
+    </script>
+
+    <!-- 16. 图片灯箱初始化 -->
+    <script>
+        window.addEventListener('load', () => {
+            // 初始化lightgallery
+            document.querySelectorAll('[data-src]').forEach(item => {
+                item.addEventListener('click', (e) => {
+                    e.preventDefault();
+                });
+            });
+        });
+    </script>
+</body>
+</html>
